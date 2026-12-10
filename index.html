@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartFridge — умный холодильник</title>
+<style>
+  :root{
+    --bg:#0f172a; --card:#1e293b; --card2:#273449; --txt:#e2e8f0; --muted:#94a3b8;
+    --accent:#22c55e; --accent2:#3b82f6; --danger:#ef4444; --warn:#f59e0b; --radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif}
+  body{background:var(--bg);color:var(--txt);min-height:100vh}
+  header{position:sticky;top:0;z-index:50;background:rgba(15,23,42,.95);backdrop-filter:blur(8px);
+    border-bottom:1px solid #334155;padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .logo{font-size:20px;font-weight:700;display:flex;align-items:center;gap:8px}
+  .logo span{color:var(--accent)}
+  nav{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+  nav button{background:transparent;border:1px solid transparent;color:var(--muted);padding:8px 14px;
+    border-radius:10px;cursor:pointer;font-size:14px;transition:.2s}
+  nav button:hover{background:var(--card);color:var(--txt)}
+  nav button.active{background:var(--accent);color:#052e16;font-weight:600}
+  .user-box{display:flex;align-items:center;gap:10px}
+  .badge{background:var(--card2);padding:6px 12px;border-radius:20px;font-size:13px;color:var(--accent)}
+  .btn{background:var(--accent);color:#052e16;border:none;padding:10px 18px;border-radius:10px;
+    font-weight:600;cursor:pointer;font-size:14px;transition:.2s}
+  .btn:hover{filter:brightness(1.1)}
+  .btn.sec{background:var(--card2);color:var(--txt)}
+  .btn.blue{background:var(--accent2);color:#fff}
+  .btn.danger{background:var(--danger);color:#fff}
+  .btn.sm{padding:6px 12px;font-size:13px}
+  main{max-width:1200px;margin:0 auto;padding:24px 20px 80px}
+  .page{display:none;animation:fade .25s}
+  .page.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  h1{font-size:26px;margin-bottom:6px}
+  h2{font-size:20px;margin:24px 0 14px}
+  .sub{color:var(--muted);margin-bottom:20px;font-size:14px}
+  .grid{display:grid;gap:14px}
+  .cards{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+  .card{background:var(--card);border:1px solid #334155;border-radius:var(--radius);padding:16px}
+  .card.hl{border-color:var(--accent)}
+  .prod h3{font-size:16px;margin-bottom:4px}
+  .prod .cat{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  .prod .exp{margin-top:10px;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+  .tag{font-size:12px;padding:3px 9px;border-radius:8px;font-weight:600}
+  .tag.ok{background:#14532d;color:#86efac}
+  .tag.warn{background:#78350f;color:#fcd34d}
+  .tag.exp{background:#7f1d1d;color:#fca5a5}
+  .prod .actions{display:flex;gap:8px;margin-top:12px}
+  .form-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  input,select,textarea{background:var(--card2);border:1px solid #475569;color:var(--txt);
+    padding:11px 13px;border-radius:10px;font-size:14px;flex:1;min-width:140px;outline:none}
+  input:focus,select:focus{border-color:var(--accent)}
+  label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+  .stat-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));margin-bottom:20px}
+  .stat{background:var(--card);border-radius:var(--radius);padding:16px;text-align:center}
+  .stat .n{font-size:30px;font-weight:800;color:var(--accent)}
+  .stat .l{font-size:13px;color:var(--muted)}
+  .stat.warn .n{color:var(--warn)} .stat.danger .n{color:var(--danger)}
+  .empty{text-align:center;color:var(--muted);padding:40px 10px}
+  .scanner-area{background:var(--card);border:2px dashed #475569;border-radius:var(--radius);
+    padding:28px;text-align:center;margin-bottom:16px}
+  .scanner-area .ico{font-size:42px;margin-bottom:10px}
+  .recipe-card{cursor:pointer;transition:.2s}
+  .recipe-card:hover{border-color:var(--accent2);transform:translateY(-2px)}
+  .recipe-card h3{font-size:16px;margin-bottom:6px}
+  .recipe-card p{font-size:13px;color:var(--muted);margin-bottom:8px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{background:var(--card2);font-size:12px;padding:4px 10px;border-radius:20px;color:var(--muted)}
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;
+    justify-content:center;z-index:100;padding:20px}
+  .modal-bg.show{display:flex}
+  .modal{background:var(--card);border-radius:16px;max-width:620px;width:100%;max-height:85vh;
+    overflow:auto;padding:24px;border:1px solid #334155}
+  .modal h2{margin-top:0}
+  .modal ul{margin:12px 0 12px 20px;color:var(--muted);font-size:14px}
+  .modal li{margin-bottom:6px}
+  .close-x{float:right;background:none;border:none;color:var(--muted);font-size:22px;cursor:pointer}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);
+    background:var(--accent);color:#052e16;padding:13px 24px;border-radius:12px;font-weight:600;
+    transition:.3s;z-index:200;opacity:0}
+  .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+  .pay-card{background:linear-gradient(135deg,#1e293b,#0f172a);border:1px solid var(--accent);
+    border-radius:16px;padding:24px;text-align:center}
+  .pay-card .price{font-size:40px;font-weight:800;color:var(--accent);margin:10px 0}
+  .pay-card ul{text-align:left;display:inline-block;margin:16px 0;color:var(--muted)}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .filters button{background:var(--card);border:1px solid #334155;color:var(--muted);
+    padding:7px 14px;border-radius:20px;cursor:pointer;font-size:13px}
+  .filters button.active{background:var(--accent);color:#052e16;border-color:var(--accent);font-weight:600}
+  .search{max-width:320px;margin-bottom:16px}
+  .notif-bell{position:relative;cursor:pointer;font-size:20px}
+  .notif-dot{position:absolute;top:-2px;right:-2px;width:9px;height:9px;background:var(--danger);border-radius:50%}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🧊 Smart<span>Fridge</span></div>
+  <nav id="nav">
+    <button data-page="dash" class="active">Главная</button>
+    <button data-page="products">Продукты</button>
+    <button data-page="scan">Сканер</button>
+    <button data-page="recipes">Рецепты</button>
+    <button data-page="pro">💎 PRO</button>
+  </nav>
+  <div class="user-box">
+    <div class="badge" id="proBadge">FREE</div>
+    <div class="notif-bell" onclick="showExpiring()">🔔<span class="notif-dot" id="notifDot" style="display:none"></span></div>
+  </div>
+</header>
+
+<main>
+
+<!-- ============ DASHBOARD ============ -->
+<section class="page active" id="page-dash">
+  <h1>Привет! 👋</h1>
+  <p class="sub">Вот что происходит в твоём холодильнике сегодня</p>
+  <div class="grid stat-grid">
+    <div class="stat"><div class="n" id="sTotal">0</div><div class="l">Всего продуктов</div></div>
+    <div class="stat warn"><div class="n" id="sSoon">0</div><div class="l">Скоро истекают</div></div>
+    <div class="stat danger"><div class="n" id="sExp">0</div><div class="l">Просрочено</div></div>
+    <div class="stat"><div class="n" id="sCats">0</div><div class="l">Категорий</div></div>
+  </div>
+  <h2>⚠️ Требуют внимания</h2>
+  <div class="grid cards" id="dashAttn"></div>
+  <h2>📦 Последние добавленные</h2>
+  <div class="grid cards" id="dashRecent"></div>
+</section>
+
+<!-- ============ PRODUCTS ============ -->
+<section class="page" id="page-products">
+  <h1>Мои продукты</h1>
+  <p class="sub">Управляй запасами, следи за сроками годности</p>
+  <div class="form-row">
+    <input id="pName" placeholder="Название продукта" />
+    <select id="pCat">
+      <option value="Мясо">🥩 Мясо</option>
+      <option value="Рыба">🐟 Рыба</option>
+      <option value="Морепродукты">🦐 Морепродукты</option>
+      <option value="Молочное">🥛 Молочное</option>
+      <option value="Овощи">🥦 Овощи</option>
+      <option value="Фрукты">🍎 Фрукты</option>
+      <option value="Крупы">🌾 Крупы</option>
+      <option value="Напитки">🥤 Напитки</option>
+      <option value="Соусы">🧂 Соусы</option>
+      <option value="Другое">📦 Другое</option>
+    </select>
+    <input id="pQty" type="number" placeholder="Кол-во" value="1" min="1" style="max-width:100px" />
+    <input id="pExp" type="date" />
+    <button class="btn" onclick="addProduct()">+ Добавить</button>
+  </div>
+  <input class="search" id="pSearch" placeholder="🔍 Поиск продукта..." oninput="renderProducts()" />
+  <div class="filters" id="catFilters"></div>
+  <div class="grid cards" id="productList"></div>
+</section>
+
+<!-- ============ SCAN ============ -->
+<section class="page" id="page-scan">
+  <h1>Сканер продуктов</h1>
+  <p class="sub">Штрихкоды, QR «Честный знак» и чеки — всё в одном месте</p>
+
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+    <div class="card">
+      <h2 style="margin-top:0">📷 Сканер штрих/QR-кода</h2>
+      <p class="sub">Наведи камеру на штрихкод или QR «Честный знак» — продукт и срок годности подтянутся автоматически.</p>
+      <div class="scanner-area">
+        <div class="ico">🔍</div>
+        <p style="color:var(--muted);font-size:13px;margin-bottom:12px">Камера / ввод вручную</p>
+        <input id="barcodeInput" placeholder="Введи штрихкод, например 4600000000000" style="width:100%;margin-bottom:10px" />
+        <button class="btn blue" onclick="scanBarcode()">Сканировать</button>
+        <button class="btn sec sm" style="margin-top:8px" onclick="fakeScan()">🎲 Демо-скан</button>
+      </div>
+      <p style="font-size:12px;color:var(--muted)">💡 В продакшене сюда подключается <b>BarcodeDetector API</b> или библиотека <b>ZXing / html5-qrcode</b> для сканирования камерой.</p>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top:0">🧾 Сканер чека (OCR)</h2>
+      <p class="sub">Сфотографируй чек — система распознает продукты, количества и сроки годности и добавит их автоматически.</p>
+      <div class="scanner-area">
+        <div class="ico">🧾</div>
+        <input type="file" id="receiptFile" accept="image/*" style="margin-bottom:10px" />
+        <button class="btn blue" onclick="processReceipt()">📤 Загрузить и распознать</button>
+      </div>
+      <p style="font-size:12px;color:var(--muted)">💡 В продакшене: <b>Tesseract.js</b> (OCR на клиенте) или облачные API (Google Vision / Mindee / Yandex Vision). Здесь — демо-разбор.</p>
+    </div>
+  </div>
+
+  <h2>Результат распознавания</h2>
+  <div class="grid cards" id="scanResult"><div class="empty">Пока ничего не отсканировано</div></div>
+</section>
+
+<!-- ============ RECIPES ============ -->
+<section class="page" id="page-recipes">
+  <h1>Рецепты</h1>
+  <p class="sub">Блюда из того, что уже есть в холодильнике</p>
+  <div class="grid cards" id="recipeList"></div>
+</section>
+
+<!-- ============ PRO ============ -->
+<section class="page" id="page-pro">
+  <h1>💎 SmartFridge PRO</h1>
+  <p class="sub">Больше возможностей для умного холодильника</p>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+    <div class="pay-card">
+      <div style="font-size:14px;color:var(--muted)">Подписка PRO</div>
+      <div class="price">299 ₽<span style="font-size:16px;color:var(--muted)">/мес</span></div>
+      <ul>
+        <li>✅ Неограниченное число продуктов</li>
+        <li>✅ Сканер штрихкодов и QR «Честный знак»</li>
+        <li>✅ OCR распознавание чеков</li>
+        <li>✅ Умные рецепты по остаткам</li>
+        <li>✅ Push-уведомления о сроках</li>
+        <li>✅ Экспорт / синхронизация</li>
+      </ul>
+      <button class="btn" style="width:100%" onclick="subscribe()">Оформить PRO</button>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0">💳 Готово к оплате</h2>
+      <p class="sub">Сайт уже подготовлен под платёжные провайдеры. Чтобы включить реальную оплату, подключи:</p>
+      <ul style="margin:12px 0 12px 20px;color:var(--muted);font-size:14px;line-height:1.7">
+        <li><b>ЮKassa</b> / <b>CloudPayments</b> — для РФ (карты, СБП)</li>
+        <li><b>Stripe</b> — для международных платежей</li>
+        <li><b>Telegram Stars / Telegram Payments</b></li>
+      </ul>
+      <p style="font-size:13px;color:var(--muted)">Функция <code>subscribe()</code> в коде — точка интеграции. Замени заглушку на запрос к платёжному шлюзу.</p>
+      <button class="btn sec" style="margin-top:14px" onclick="downgrade()">Отменить подписку (демо)</button>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- MODAL -->
+<div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= STATE ================= */
+const LS_KEY = 'smartfridge_v1';
+let state = {
+  products: [],
+  pro: false,
+  history: []
+};
+try{ const s = JSON.parse(localStorage.getItem(LS_KEY)); if(s) state = {...state, ...s}; }catch(e){}
+function save(){ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+
+/* ================= UTILS ================= */
+const CAT_EMOJI = {Мясо:'🥩',Рыба:'🐟',Морепродукты:'🦐',Молочное:'🥛',Овощи:'🥦',Фрукты:'🍎',Крупы:'🌾',Напитки:'🥤',Соусы:'🧂',Другое:'📦'};
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function today(){ return new Date().toISOString().slice(0,10); }
+function daysLeft(exp){
+  const d = new Date(exp+'T23:59:59') - new Date();
+  return Math.ceil(d / 86400000);
+}
+function fmtDate(iso){ if(!iso) return '—'; const [y,m,d]=iso.split('-'); return `${d}.${m}.${y}`; }
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._t); t._t = setTimeout(()=>t.classList.remove('show'), 2400);
+}
+
+/* ================= PRODUCTS ================= */
+function addProduct(data){
+  let p;
+  if(data && data.name){
+    p = { id:uid(), name:data.name, cat:data.cat||'Другое', qty:data.qty||1, exp:data.exp||today() };
+  } else {
+    const name = document.getElementById('pName').value.trim();
+    if(!name){ toast('Введи название продукта'); return; }
+    const exp = document.getElementById('pExp').value || today();
+    p = { id:uid(), name, cat:document.getElementById('pCat').value,
+          qty: parseInt(document.getElementById('pQty').value)||1, exp };
+    document.getElementById('pName').value=''; document.getElementById('pExp').value='';
+    document.getElementById('pQty').value=1;
+  }
+  state.products.push(p); save(); renderAll();
+  toast(`✅ «${p.name}» добавлен`);
+}
+function removeProduct(id){
+  state.products = state.products.filter(p=>p.id!==id);
+  save(); renderAll(); toast('Удалено');
+}
+function consumeProduct(id){
+  const p = state.products.find(x=>x.id===id);
+  if(!p) return;
+  if(p.qty>1){ p.qty--; } else { state.products = state.products.filter(x=>x.id!==id); }
+  save(); renderAll(); toast('Съедено 👍');
+}
+
+function expiryTag(exp){
+  const d = daysLeft(exp);
+  if(d < 0) return `<span class="tag exp">Просрочен</span>`;
+  if(d <= 3) return `<span class="tag warn">${d} дн.</span>`;
+  return `<span class="tag ok">${d} дн.</span>`;
+}
+
+function productCard(p, withActions=true){
+  return `<div class="card prod">
+    <h3>${CAT_EMOJI[p.cat]||'📦'} ${p.name}</h3>
+    <div class="cat">${p.cat} · ${p.qty} шт.</div>
+    <div class="exp"><span style="color:var(--muted);font-size:13px">до ${fmtDate(p.exp)}</span>${expiryTag(p.exp)}</div>
+    ${withActions?`<div class="actions">
+      <button class="btn sm" onclick="consumeProduct('${p.id}')">Использовать</button>
+      <button class="btn sm danger" onclick="removeProduct('${p.id}')">✕</button>
+    </div>`:''}
+  </div>`;
+}
+
+let activeCat = 'Все';
+function renderProducts(){
+  const q = (document.getElementById('pSearch').value||'').toLowerCase();
+  let list = state.products.filter(p=>p.name.toLowerCase().includes(q));
+  if(activeCat!=='Все') list = list.filter(p=>p.cat===activeCat);
+  list.sort((a,b)=>new Date(a.exp)-new Date(b.exp));
+  const el = document.getElementById('productList');
+  el.innerHTML = list.length ? list.map(p=>productCard(p)).join('')
+    : `<div class="empty">Нет продуктов. Добавь первый 👆</div>`;
+  // filters
+  const cats = ['Все', ...new Set(state.products.map(p=>p.cat))];
+  document.getElementById('catFilters').innerHTML = cats.map(c=>
+    `<button class="${c===activeCat?'active':''}" onclick="activeCat='${c}';renderProducts()">${CAT_EMOJI[c]||'📦'} ${c}</button>`
+  ).join('');
+}
+
+/* ================= DASHBOARD ================= */
+function renderDash(){
+  const total = state.products.length;
+  const soon = state.products.filter(p=>{const d=daysLeft(p.exp);return d>=0&&d<=3;}).length;
+  const exp = state.products.filter(p=>daysLeft(p.exp)<0).length;
+  const cats = new Set(state.products.map(p=>p.cat)).size;
+  document.getElementById('sTotal').textContent = total;
+  document.getElementById('sSoon').textContent = soon;
+  document.getElementById('sExp').textContent = exp;
+  document.getElementById('sCats').textContent = cats;
+
+  const attn = state.products
+    .filter(p=>daysLeft(p.exp)<=3)
+    .sort((a,b)=>new Date(a.exp)-new Date(b.exp));
+  document.getElementById('dashAttn').innerHTML = attn.length
+    ? attn.map(p=>productCard(p)).join('')
+    : `<div class="empty">Всё свежее ✅</div>`;
+
+  const recent = [...state.products].slice(-4).reverse();
+  document.getElementById('dashRecent').innerHTML = recent.length
+    ? recent.map(p=>productCard(p,false)).join('')
+    : `<div class="empty">Холодильник пуст</div>`;
+
+  document.getElementById('notifDot').style.display = (soon||exp) ? 'block':'none';
+}
+function showExpiring(){
+  const attn = state.products.filter(p=>daysLeft(p.exp)<=3);
+  if(!attn.length){ toast('Все продукты свежие ✅'); return; }
+  openModal(`<h2>🔔 Уведомления</h2>
+    <p class="sub">Продукты, требующие внимания:</p>
+    ${attn.map(p=>`<div style="padding:10px 0;border-bottom:1px solid #334155">
+      ${CAT_EMOJI[p.cat]||'📦'} <b>${p.name}</b> — ${expiryTag(p.exp)}</div>`).join('')}`);
+}
+
+/* ================= SCAN ================= */
+// Демо-база штрихкодов → продуктов. В продакшене — запрос к API (например, OpenFoodFacts).
+const BARCODE_DB = {
+  '4600000000001': {name:'Молоко 3,2%', cat:'Молочное', shelf:7},
+  '4600000000002': {name:'Куриная грудка', cat:'Мясо', shelf:3},
+  '4600000000003': {name:'Лосось охлаждённый', cat:'Рыба', shelf:2},
+  '4600000000004': {name:'Креветки', cat:'Морепродукты', shelf:2},
+  '4600000000005': {name:'Помидоры', cat:'Овощи', shelf:7},
+  '4600000000006': {name:'Йогурт натуральный', cat:'Молочное', shelf:10}
+};
+
+function addExpDays(days){
+  const d = new Date(); d.setDate(d.getDate()+days);
+  return d.toISOString().slice(0,10);
+}
+
+function scanBarcode(){
+  const code = document.getElementById('barcodeInput').value.trim();
+  if(!code){ toast('Введи или отсканируй код'); return; }
+  const found = BARCODE_DB[code];
+  const res = document.getElementById('scanResult');
+  if(found){
+    const exp = addExpDays(found.shelf);
+    res.innerHTML = `<div class="card hl prod">
+      <h3>✅ ${CAT_EMOJI[found.cat]} ${found.name}</h3>
+      <div class="cat">Штрихкод ${code} · ${found.cat}</div>
+      <div class="exp"><span>Срок до ${fmtDate(exp)}</span>${expiryTag(exp)}</div>
+      <div class="actions">
+        <button class="btn" onclick="addProduct({name:'${found.name}',cat:'${found.cat}',exp:'${exp}',qty:1});document.getElementById('scanResult').innerHTML='<div class=\\'empty\\'>Добавлено ✅</div>'">+ Добавить в холодильник</button>
+      </div>
+    </div>`;
+  } else {
+    // «Честный знак» QR и неизвестные коды — предлагаем ручное добавление
+    res.innerHTML = `<div class="card prod">
+      <h3>🔍 Код не найден в базе</h3>
+      <div class="cat">${code}</div>
+      <p style="font-size:13px;color:var(--muted);margin-top:8px">QR «Честный знак» можно декодировать через API (например, ГИС МТ) и получить реальный срок годности. Добавь продукт вручную:</p>
+      <div class="actions">
+        <button class="btn" onclick="quickAddFromScan('${code}')">+ Добавить вручную</button>
+      </div>
+    </div>`;
+  }
+  document.getElementById('barcodeInput').value='';
+}
+function fakeScan(){
+  const codes = Object.keys(BARCODE_DB);
+  const c = codes[Math.floor(Math.random()*codes.length)];
+  document.getElementById('barcodeInput').value = c;
+  scanBarcode();
+}
+function quickAddFromScan(code){
+  const name = prompt('Название продукта:');
+  if(!name) return;
+  const exp = prompt('Срок годности (ГГГГ-ММ-ДД):', today());
+  addProduct({name, cat:'Другое', exp: exp||today(), qty:1});
+  document.getElementById('scanResult').innerHTML = '<div class="empty">Добавлено ✅</div>';
+}
+
+/* ================= RECEIPT (OCR demo) ================= */
+const RECEIPT_DEMO = [
+  {name:'Хлеб бородинский', cat:'Крупы', exp:3},
+  {name:'Сметана 20%', cat:'Молочное', exp:7},
+  {name:'Свинина шея', cat:'Мясо', exp:3},
+  {name:'Скумбрия', cat:'Рыба', exp:2},
+  {name:'Яблоки', cat:'Фрукты', exp:10}
+];
+function processReceipt(){
+  const file = document.getElementById('receiptFile').files[0];
+  if(!file){ toast('Выбери фото чека'); return; }
+  const res = document.getElementById('scanResult');
+  res.innerHTML = `<div class="card"><div style="text-align:center;padding:20px">
+    ⏳ Распознаём чек <b>${file.name}</b>...<br><span style="font-size:13px;color:var(--muted)">(демо-режим: имитация OCR)</span>
+  </div></div>`;
+  setTimeout(()=>{
+    // В продакшене: Tesseract.js / Yandex Vision → парсинг строк → валидация.
+    const items = RECEIPT_DEMO.map(i=>({...i, exp:addExpDays(i.exp)}));
+    res.innerHTML = items.map(i=>`<div class="card prod">
+      <h3>${CAT_EMOJI[i.cat]} ${i.name}</h3>
+      <div class="cat">${i.cat} · до ${fmtDate(i.exp)}</div>
+    </div>`).join('') + `<div style="grid-column:1/-1;text-align:center;margin-top:6px">
+      <button class="btn" onclick="addAllFromReceipt()">+ Добавить все ${items.length} продуктов</button>
+    </div>`;
+    res._items = items;
+  }, 1200);
+}
+function addAllFromReceipt(){
+  const items = document.getElementById('scanResult')._items;
+  if(!items) return;
+  items.forEach(i=>state.products.push({id:uid(),name:i.name,cat:i.cat,qty:1,exp:i.exp}));
+  save(); renderAll(); document.getElementById('scanResult').innerHTML='<div class="empty">Все продукты добавлены ✅</div>';
+  toast(`✅ Добавлено ${items.length} продуктов`);
+}
+
+/* ================= RECIPES ================= */
+const RECIPES = [
+  {name:'Паста с курицей', cat:'Мясо', ing:['Куриная грудка','Спагетти','Сливки','Пармезан'], desc:'Сливочная паста с курицей за 25 минут.'},
+  {name:'Лосось на гриле', cat:'Рыба', ing:['Лосось','Лимон','Розмарин','Оливковое масло'], desc:'Сочный лосось с лимоном и травами.'},
+  {name:'Креветки в чесночном соусе', cat:'Морепродукты', ing:['Креветки','Чеснок','Сливочное масло','Петрушка'], desc:'Быстрая закуска за 15 минут.'},
+  {name:'Омлет с помидорами', cat:'Овощи', ing:['Яйца','Помидоры','Сыр','Зелень'], desc:'Классический завтрак.'},
+  {name:'Греческий салат', cat:'Овощи', ing:['Помидоры','Огурец','Фета','Оливки'], desc:'Свежий и лёгкий.'},
+  {name:'Творожная запеканка', cat:'Молочное', ing:['Творог','Яйца','Мука','Сахар'], desc:'Нежный десерт к чаю.'},
+  {name:'Плов с говядиной', cat:'Мясо', ing:['Говядина','Рис','Морковь','Лук'], desc:'Сытное блюдо на всю семью.'},
+  {name:'Смузи из ягод', cat:'Фрукты', ing:['Ягоды','Йогурт','Мёд','Банан'], desc:'Витаминный заряд с утра.'}
+];
+function renderRecipes(){
+  document.getElementById('recipeList').innerHTML = RECIPES.map((r,i)=>`
+    <div class="card recipe-card" onclick="openRecipe(${i})">
+      <h3>${CAT_EMOJI[r.cat]||'🍽️'} ${r.name}</h3>
+      <p>${r.desc}</p>
+      <div class="chips">${r.ing.map(x=>`<span class="chip">${x}</span>`).join('')}</div>
+    </div>`).join('');
+}
+function openRecipe(i){
+  const r = RECIPES[i];
+  const have = state.products.map(p=>p.name.toLowerCase());
+  const missing = r.ing.filter(x=>!have.some(h=>h.includes(x.toLowerCase())));
+  openModal(`
+    <button class="close-x" onclick="closeModal()">✕</button>
+    <h2>${CAT_EMOJI[r.cat]||'🍽️'} ${r.name}</h2>
+    <p class="sub">${r.desc}</p>
+    <h2 style="font-size:16px">Ингредиенты:</h2>
+    <ul>${r.ing.map(x=>{
+      const ok = have.some(h=>h.includes(x.toLowerCase()));
+      return `<li>${ok?'✅':'❌'} ${x}${ok?'':' <span style="color:var(--warn)">(нужно купить)</span>'}</li>`;
+    }).join('')}</ul>
+    ${missing.length?`<p style="color:var(--warn);font-size:14px">🛒 Не хватает: ${missing.join(', ')}</p>`
+      :`<p style="color:var(--accent);font-size:14px">🎉 Все ингредиенты есть в холодильнике!</p>`}
+  `);
+}
+
+/* ================= PRO ================= */
+function subscribe(){
+  // 🔌 ТОЧКА ИНТЕГРАЦИИ ОПЛАТЫ:
+  // fetch('/api/create-payment', {method:'POST'}).then(r=>r.json()).then(({url})=>location.href=url);
+  // или Stripe Checkout: stripe.redirectToCheckout({sessionId})
+  state.pro = true; save(); renderAll();
+  toast('💎 PRO активирован (демо)');
+}
+function downgrade(){ state.pro=false; save(); renderAll(); toast('Подписка отменена'); }
+function renderPro(){
+  document.getElementById('proBadge').textContent = state.pro ? 'PRO 💎' : 'FREE';
+  document.getElementById('proBadge').style.color = state.pro ? '#fcd34d' : 'var(--accent)';
+}
+
+/* ================= MODAL ================= */
+function openModal(html){
+  document.getElementById('modalContent').innerHTML = html;
+  document.getElementById('modalBg').classList.add('show');
+}
+function closeModal(){ document.getElementById('modalBg').classList.remove('show'); }
+
+/* ================= NAV ================= */
+document.getElementById('nav').addEventListener('click', e=>{
+  const btn = e.target.closest('button[data-page]'); if(!btn) return;
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+btn.dataset.page).classList.add('active');
+});
+
+/* ================= RENDER ALL ================= */
+function renderAll(){
+  renderDash(); renderProducts(); renderRecipes(); renderPro();
+}
+renderAll();
+
+// демо-данные при первом запуске
+if(state.products.length===0 && !localStorage.getItem(LS_KEY+'_demo')){
+  localStorage.setItem(LS_KEY+'_demo','1');
+  addProduct({name:'Молоко 3,2%',cat:'Молочное',exp:addExpDays(2),qty:1});
+  addProduct({name:'Куриная грудка',cat:'Мясо',exp:addExpDays(3),qty:1});
+  addProduct({name:'Лосось',cat:'Рыба',exp:addExpDays(1),qty:1});
+  addProduct({name:'Помидоры',cat:'Овощи',exp:addExpDays(6),qty:4});
+  addProduct({name:'Креветки',cat:'Морепродукты',exp:addExpDays(2),qty:1});
+}
+</script>
+</body>
+</html>
